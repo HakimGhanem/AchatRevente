@@ -1,0 +1,159 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum VehicleStatus {
+  draft
+  published
+  archived
+  sold
+}
+
+enum FuelType {
+  essence
+  diesel
+  hybride
+  electrique
+  autre
+}
+
+enum TransmissionType {
+  manuelle
+  automatique
+}
+
+enum LeadChannel {
+  form
+  whatsapp
+  tel
+  email
+}
+
+enum LeadStatus {
+  new
+  replied
+  archived
+}
+
+model Vehicle {
+  id          String        @id @default(cuid())
+  slug        String        @unique
+  status      VehicleStatus @default(draft)
+  
+  title       String
+  price       Int
+  negotiable  Boolean       @default(false)
+  
+  brand       String
+  model       String
+  trim        String?
+  
+  year        Int
+  mileage     Int
+  fuel        FuelType
+  transmission TransmissionType
+  power       Int?
+  critair     String?
+  
+  city        String
+  postalCode  String?
+  
+  description String        @db.Text
+  
+  metaTitle       String?
+  metaDescription String?
+  
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  publishedAt DateTime?
+  
+  images      VehicleImage[]
+  leads       Lead[]
+  
+  @@index([status])
+  @@index([brand, model])
+  @@index([price])
+  @@index([year])
+  @@index([mileage])
+  @@index([fuel])
+  @@index([transmission])
+  @@index([city])
+}
+
+model VehicleImage {
+  id        String   @id @default(cuid())
+  vehicleId String
+  url       String
+  thumbnail String?
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+  
+  vehicle   Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  
+  @@index([vehicleId])
+}
+
+model Lead {
+  id        String      @id @default(cuid())
+  vehicleId String?
+  channel   LeadChannel
+  
+  name      String
+  email     String
+  phone     String?
+  message   String      @db.Text
+  
+  status    LeadStatus  @default(new)
+  
+  meta      Json?       // { ipHash, userAgent }
+  
+  createdAt DateTime    @default(now())
+  
+  vehicle   Vehicle?    @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  
+  @@index([vehicleId])
+  @@index([status])
+  @@index([channel])
+  @@index([createdAt])
+}
+
+model Settings {
+  id            String   @id @default("main")
+  
+  brandName     String   @default("AutoSweggg")
+  phone         String   @default("")
+  whatsappNumber String  @default("")
+  email         String   @default("")
+  
+  city          String   @default("")
+  address       String?
+  openingHours  String?
+  
+  heroTitle     String   @default("Trouvez votre prochain véhicule")
+  heroSubtitle  String   @default("Annonces simples, infos claires, contact direct.")
+  aboutText     String?  @db.Text
+  
+  socialFacebook  String?
+  socialInstagram String?
+  
+  updatedAt     DateTime @updatedAt
+}
+
+model ContactEvent {
+  id        String   @id @default(cuid())
+  vehicleId String?
+  channel   LeadChannel
+  ipHash    String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  
+  @@index([vehicleId])
+  @@index([channel])
+  @@index([createdAt])
+}
+
